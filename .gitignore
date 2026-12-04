@@ -1,0 +1,15 @@
+# Local tooling caches & build artifacts
+.wrangler/
+node_modules/
+tools/vendor/node_modules/
+tools/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Temp screenshot & debug outputs
+shots/
+shots_*/
+*.log
+.DS_Store
+Thumbs.db
+tla/verification_result.json

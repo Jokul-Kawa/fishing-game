@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#888;overflow:hidden}</style></head><body>
+<script src="../../js/vendor/three.bundle.js"></script><script src="../../assets/hand.js"></script>
+<script>
+// 手部测试：hand.html?curl=1.2&view=0
+const q = new URLSearchParams(location.search), curl = +(q.get('curl') || 0), view = +(q.get('view') || 0);
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.outputColorSpace = THREE.SRGBColorSpace;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x7d8a99);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 10);
+sc.add(new THREE.HemisphereLight(0xcfe3ff, 0x554433, 1.0));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.5); sun.position.set(1, 2, 1.5); sc.add(sun);
+const bin = Uint8Array.from(atob(FGA.hand), c => c.charCodeAt(0)).buffer;
+const loader = new THREE.GLTFLoader(); loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+loader.parse(bin, '', g => {
+  const o = g.scene; sc.add(o);
+  let sk; o.traverse(m => { if (m.isSkinnedMesh) { sk = m; m.material = new THREE.MeshStandardMaterial({ color: 0xd9a58a, roughness: 0.55, vertexColors: false }); } });
+  const B = {}; sk.skeleton.bones.forEach(b => B[b.name] = b);
+  window.BONES = Object.keys(B);
+  for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of [1, 2, 3]) if (B[f + k]) B[f + k].rotation.x += curl * (k === 1 ? 1 : 1.1);
+  if (B.thumb1) B.thumb1.rotation.x += curl * 0.5;
+  const c = new THREE.Vector3(0, 0, 0); o.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(o); bb.getCenter(c);
+  const ang = view * Math.PI / 2;
+  cam.position.set(c.x + Math.sin(ang) * 0.5, c.y + 0.05, c.z + Math.cos(ang) * 0.5); cam.lookAt(c);
+  R.render(sc, cam); window.READY = 1; window.INFO = { center: c.toArray(), size: bb.getSize(new THREE.Vector3()).toArray(), bones: BONES.length };
+});
+</script></body></html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="静水垂钓">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1420">
+<title>静水垂钓 · 3D 宋风山水垂钓</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- 游戏内 HUD -->
+<div id="hud" class="hidden">
+  <div id="info" class="panel">
+    <div id="clock">06:00</div>
+    <div id="dayline">第 1 天 · 春 · 黎明</div>
+    <div id="weather">☀️ 晴朗</div>
+  </div>
+
+  <div id="tools">
+    <div id="stats" class="panel">
+      <span>🐟 <b id="st-count">0</b></span><i></i>
+      <span>🪙 <b id="st-coin">0</b></span><i></i>
+      <span class="st-jade-wrap" id="st-jade-btn" title="点击打开渔市充值玉璧">💎 <b id="st-jade">0</b></span>
+    </div>
+    <button id="btn-shop" class="mob-keep" title="水乡渔市 · 鱼饵/外观/充值 (P)">🏪</button>
+    <button id="btn-row" class="mob-drawer-src" title="登舟划船 / 停桨垂钓 (E)">🚣</button>
+    <button id="btn-boat" class="mob-keep" title="湖域航图与六大秘境 (V)">🗺️</button>
+    <button id="btn-dex" class="mob-drawer-src" title="图鉴 (B)">📖</button>
+    <button id="btn-speed" class="mob-drawer-src" title="时间加速 (T)">⏩</button>
+    <button id="btn-weather" class="mob-drawer-src" title="切换天气 (N)">🌦️</button>
+    <button id="btn-qual" class="mob-drawer-src" title="画质切换 (Q)">高</button>
+    <button id="btn-mute" class="mob-drawer-src" title="静音 (M)">🔊</button>
+    <button id="btn-help" class="mob-drawer-src" title="帮助 (H)">❓</button>
+    <button id="btn-more" class="mob-only" type="button" title="更多功能" aria-label="更多功能">☰</button>
+  </div>
+
+  <!-- 手机端右上折叠快捷抽屉（告别双排拥挤按钮与提示重叠） -->
+  <div id="mob-drawer" class="panel hidden">
+    <button type="button" data-proxy="btn-row"><span>🚣</span><b>登舟 / 划船</b></button>
+    <button type="button" data-proxy="btn-dex"><span>📖</span><b>渔获图鉴</b></button>
+    <button type="button" data-proxy="btn-weather"><span>🌦️</span><b>切换天气</b></button>
+    <button type="button" data-proxy="btn-speed"><span>⏩</span><b>时间加速</b></button>
+    <button type="button" data-proxy="btn-qual"><span id="mob-qual-lbl">高</span><b>画质档位</b></button>
+    <button type="button" data-proxy="btn-mute"><span id="mob-mute-lbl">🔊</span><b>音效开关</b></button>
+    <button type="button" data-proxy="btn-help"><span>❓</span><b>玩法指南</b></button>
+  </div>
+
+  <!-- 实时湖泊水墨迷你航图（点击展开全湖航图） -->
+  <div id="minimap" class="panel hidden" title="点击展开全湖航图 (V)">
+    <canvas id="minimap-cv" width="160" height="160"></canvas>
+    <div id="minimap-lbl">静水老栈桥</div>
+    <div id="minimap-dep">水深 2.4 m</div>
+  </div>
+
+  <!-- 快捷挂饵胶囊（点击切换已有鱼饵，或直达渔市补货） -->
+  <button id="bait-pill" class="panel" type="button" title="点击切换已购鱼饵 / 长按或无库存直达渔市">
+    <span class="bp-ico">🪱</span>
+    <span class="bp-meta"><b class="bp-name">江南红虫</b><em class="bp-qty">∞</em></span>
+  </button>
+
+  <!-- 手机端船上停泊钓鱼 360° 快转按钮（仅手机船钓态显示） -->
+  <div id="mob-turn" class="hidden">
+    <button id="btn-turn-l" type="button" aria-label="向左转身">◀</button>
+    <button id="btn-turn-r" type="button" aria-label="向右转身">▶</button>
+  </div>
+
+  <!-- 手机端自由划船虚拟舵盘（左下角，仅手机划船时显示；前推超 85% 自动亮金加速！） -->
+  <div id="joy" class="hidden" aria-label="划船方向摇杆">
+    <div class="joy-ring"></div>
+    <div class="joy-knob" id="joy-knob"></div>
+    <span class="joy-lbl">划桨 · 前推加速</span>
+  </div>
+
+  <!-- 手机端右下角拇指主操作钮（桌面端自动隐藏） -->
+  <button id="btn-action" type="button" aria-label="钓鱼操作">
+    <span class="act-ring"></span>
+    <span class="act-core">
+      <i class="act-ico">🎣</i>
+      <b class="act-txt">按住抛竿</b>
+    </span>
+  </button>
+
+  <div id="hint"></div>
+
+  <div id="power" class="hidden">
+    <div id="power-fill"></div>
+    <span>抛竿力度</span>
+  </div>
+
+  <div id="fight" class="hidden">
+    <div class="fight-row">
+      <label>张力</label>
+      <div id="tension"><div id="tension-mark"></div></div>
+    </div>
+    <div class="fight-row">
+      <label>鱼力</label>
+      <div id="fstam"><div id="fstam-fill"></div></div>
+      <span id="fphase"></span>
+    </div>
+    <div class="fight-row">
+      <label>距离</label>
+      <div id="dist"><div id="dist-fill"></div></div>
+      <span id="dist-text">0 m</span>
+    </div>
+  </div>
+
+  <!-- 自由划船状态栏 -->
+  <div id="rowbar" class="panel hidden">
+    <div class="row-top">
+      <span id="row-spot">🚣 自由游湖 · 静水湖域</span>
+      <span id="row-spd">0.0 节</span>
+      <button id="btn-row-dock" type="button" class="hidden">🪵 靠岸登桥</button>
+      <button id="btn-row-fish" type="button">🎣 停桨下竿</button>
+    </div>
+    <div id="row-tip" class="row-tip">W/S 前划与倒桨 · A/D 单桨转向 · Shift 加速 · 鼠标自由赏景 · E 停桨钓鱼 · V 打开航图</div>
+  </div>
+
+  <!-- 自动巡航浮动栏 -->
+  <div id="voyage" class="panel hidden">
+    <div class="voy-top">
+      <span id="voy-title">🚣 正划向 十里荷湾</span>
+      <span id="voy-dist">剩余 180 m</span>
+      <button id="btn-voy-skip" type="button">立即抵达</button>
+    </div>
+    <div class="voy-bar"><div id="voy-fill"></div></div>
+    <div class="voy-tip">自由移动视角赏景 · 按住画面加速 · 随时按 WASD 接管手划</div>
+  </div>
+
+  <div id="toasts"></div>
+</div>
+
+<!-- 渔获卡片 -->
+<div id="card" class="hidden">
+  <div class="card-inner">
+    <div id="card-tag">新发现！</div>
+    <canvas id="card-fish" width="720" height="400"></canvas>
+    <div id="card-meta"><span id="card-rar">普通</span><span id="card-tier" class="tier">中等个体</span></div>
+    <h2 id="card-name">鲫鱼</h2>
+    <div id="card-data"></div>
+    <div id="card-desc"></div>
+    <div class="card-tip">点击任意处继续</div>
+  </div>
+</div>
+
+<!-- 水乡渔市（鱼饵 / 舟船 / 钓竿 / 浮漂 / 抄网 / 玉璧充值 / 账单） -->
+<div id="shop" class="modal hidden">
+  <div class="modal-box shop-modal">
+    <div class="modal-head">
+      <div class="shop-head-l">
+        <h2>水乡渔市 <small>精选钓饵 · 古风 3D 换装</small></h2>
+      </div>
+      <div class="shop-wallet">
+        <span>🪙 <b id="shop-coins">0</b></span>
+        <span>💎 <b id="shop-jade">0</b></span>
+        <button type="button" id="btn-shop-topup" class="sc-btn pay mini">+ 充值</button>
+      </div>
+      <button class="close" data-close="shop">✕</button>
+    </div>
+    <div id="shop-tabs"></div>
+    <div id="shop-body"></div>
+  </div>
+</div>
+
+<!-- 支付收银台（TLA+ 原子订单核验状态机） -->
+<div id="checkout" class="modal hidden">
+  <div class="modal-box narrow checkout-modal">
+    <div class="modal-head">
+      <h2>渔市收银台 <small>安全幂等核验</small></h2>
+      <button class="close" data-close="checkout">✕</button>
+    </div>
+    <div id="checkout-body"></div>
+  </div>
+</div>
+
+<!-- 图鉴 -->
+<div id="dex" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>渔获图鉴 <small id="dex-progress"></small></h2>
+      <button class="close" data-close="dex">✕</button>
+    </div>
+    <div id="dex-grid"></div>
+  </div>
+</div>
+
+<!-- 湖域航图（交互式闭环大湖全图 + 六大生态钓点） -->
+<div id="spots" class="modal hidden">
+  <div class="modal-box map-modal">
+    <div class="modal-head">
+      <h2>湖域航图 <small id="spots-progress">闭环山水大湖 · 自由划舟或点选巡航</small></h2>
+      <button class="close" data-close="spots">✕</button>
+    </div>
+    <div class="map-layout">
+      <div class="map-canvas-wrap">
+        <canvas id="lake-map-cv" width="600" height="520"></canvas>
+        <div class="map-legend">
+          <span><i class="lg-boat"></i>当前木舟</span>
+          <span><i class="lg-trail"></i>已游航迹</span>
+          <span>点击图上任意钓点可一键自动巡航</span>
+        </div>
+      </div>
+      <div id="spots-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 帮助 -->
+<div id="help" class="modal hidden">
+  <div class="modal-box narrow">
+    <div class="modal-head">
+      <h2>垂钓指南</h2>
+      <button class="close" data-close="help">✕</button>
+    </div>
+    <ul class="help-list">
+      <li><b>水乡渔市（P / 🏪）</b>可购置 5 种真实加成鱼饵（提速咬口、专攻巨物、降低杂物）及 4 套乌篷舟船、3 套竹竿、3 套夜光浮漂、3 套抄网 3D 实时外观；支持玉璧充值与四海钓翁尊享礼盒</li>
+      <li><b>手机端触控玩法</b>单指滑动湖面环顾/360° 船钓转身；按住右下角主钮蓄力抛竿/搏鱼收线；咬钩时点主钮或直接轻点水面提竿；划船时用左下虚拟舵盘（前推到底自动加速）+ 右下键一键停桨下竿</li>
+      <li><b>自由游湖（E / 🚣）</b>随时登舟自由划船，<b>WASD / 方向键</b>前后划与左右单桨转向，<b>Shift</b> 加速划桨；在任意水域按 <b>E</b> 停桨下竿，靠近老栈桥可按 <b>F</b> 一键靠岸</li>
+      <li><b>环湖航图（V / 🗺️）</b>展开闭环全湖地图查看航迹与六大秘境鱼种，点选钓点一键自动巡航（途中按方向键随时接管手划）</li>
+      <li><b>搏鱼节奏</b>鱼<b>冲</b>时松手让渔轮卸力出线；鱼<b>歇</b>时按住收线；鱼<b>甩头</b>时轻按稳住。鱼力耗尽即可自动抄网或提鱼上岸</li>
+      <li><b>快捷键</b>P 渔市 · E 划船/停桨 · F 靠岸 · WASD 自由划桨 · V 航图 · B 图鉴 · T 加速 · N 天气 · Q 画质 · M 静音 · H 指南</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 标题画面 -->
+<div id="title">
+  <div class="title-box">
+    <h1>静水垂钓</h1>
+    <p class="sub">一竿 · 一湖 · 四时风雨</p>
+    <button id="btn-start">开始垂钓</button>
+    <p class="tips">移动鼠标环顾 · 按住蓄力抛竿 · 建议开启声音</p>
+    <p class="tips" id="load-status"></p>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/env.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fish.js"></script>
+<script src="js/vendor/three.bundle.js"></script>
+<script src="js3d/core3.js"></script>
+<script src="js3d/sky3.js"></script>
+<script src="js3d/land3.js"></script>
+<script src="js3d/water3.js"></script>
+<script src="js3d/flora3.js"></script>
+<script src="js3d/pier3.js"></script>
+<script src="js3d/boat3.js"></script>
+<script src="js3d/world3.js"></script>
+<script src="js3d/veg3.js"></script>
+<script src="js3d/rig3.js"></script>
+<script src="js3d/net3.js"></script>
+<script src="js3d/hands3.js"></script>
+<script src="js3d/fish3.js"></script>
+<script src="js3d/fx3.js"></script>
+<script src="js3d/post3.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/game.js"></script>
+<script src="js3d/main3.js"></script>
+</body>
+</html>
